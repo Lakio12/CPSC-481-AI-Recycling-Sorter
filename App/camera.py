@@ -1,11 +1,14 @@
-#Be sure to have opencv-python installed
 # Handles webcam access and image capture.
-# Implemented currently for picture to overwrite the previous one for now 
+# Requires opencv-python. Each capture overwrites the previous photo.
 
+# Imports
+# =================================================
 import cv2
 
 
 def capture_photo():
+    # Camera Initialization
+    # =================================================
     # Initialize the default webcam
     camera = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 
@@ -15,6 +18,8 @@ def capture_photo():
         print("Error: Unable to access camera.")
         return None
 
+    # Camera Preview and Capture
+    # =================================================
     try:
         while True:
             # Read the current camera frame
@@ -45,7 +50,7 @@ def capture_photo():
             # Check if user clicked the X button
             if cv2.getWindowProperty(
                 window_name, cv2.WND_PROP_VISIBLE
-                ) < 1:
+            ) < 1:
                 print("Camera window closed.")
                 return None
 
@@ -53,12 +58,15 @@ def capture_photo():
             elif key in (ord("q"), 27):
                 return None
 
+    # Camera Cleanup
+    # =================================================
     finally:
         # Close the camera
         camera.release()
         cv2.destroyAllWindows()
 
 
-# If testing file independently
+# Independent Camera Test
+# =================================================
 if __name__ == "__main__":
     capture_photo()

@@ -1,13 +1,20 @@
+# Imports
+# =================================================
 import tkinter as tk
 from tkinter import filedialog, messagebox
 import threading
 import queue
 from PIL import Image, ImageTk, ImageOps
 from App.camera import capture_photo
+from App import styles
 
+# Configuration
+# =================================================
 # Adjustable UI warning threshold, not a validated accuracy cutoff.
 CONFIDENCE_WARNING_THRESHOLD = 0.60
 
+# Disposal Guidance
+# =================================================
 DISPOSAL_GUIDANCE = {
     "cardboard": (
         "Recycle if accepted locally. Keep cardboard clean and dry "
@@ -51,57 +58,59 @@ def get_disposal_guidance(category, confidence):
     return guidance
 
 
-def create_interface(root, controller = None):
-    # Allow enough room for the disposal guidance.
-    root.geometry("900x720")
-    root.minsize(700, 680)
+# Interface Initialization
+# =================================================
+def create_interface(root, controller=None):
 
+    # Application State
+    # =================================================
     state = {"image_path": None}
     prediction_queue = queue.Queue()
     model_cache = {}
 
-    # Application title
+    # Application Header
+    # =================================================
     title = tk.Label(
         root,
-        text = "ML Recycling Sorter",
-        font = ("Arial", 24, "bold")
+        text="ML Recycling Sorter",
+        **styles.TITLE_STYLE
     )
     title.pack(pady=(15, 5))
 
     instructions = tk.Label(
         root,
-        text = "Upload an image or take a picture of an item.",
-        font = ("Arial", 11)
+        text="Upload an image or take a picture of an item.",
+        **styles.SUBTITLE_STYLE
     )
-    instructions.pack(pady = (0, 10))
+    instructions.pack(pady=(0, 10))
 
-    # Image preview
+    # Image Preview
+    # =================================================
     preview_frame = tk.Frame(
         root,
-        width = 400,
-        height = 250,
-        bg = "#D9D9D9",
-        highlightbackground = "#888888",
-        highlightthickness = 2
+        **styles.PREVIEW_STYLE
     )
     preview_frame.pack(pady=5)
     preview_frame.pack_propagate(False)
 
     image_label = tk.Label(
         preview_frame,
-        text = "No image selected",
-        bg = "#D9D9D9",
-        font = ("Arial", 14)
+        text="No image selected",
+        **styles.IMAGE_LABEL_STYLE
     )
     image_label.pack(expand=True)
 
+    # Result and Status Variables
+    # =================================================
     status_text = tk.StringVar(
-        value = "Choose an image to get started."
+        value="Choose an image to get started."
     )
     category_text = tk.StringVar(value="Category: —")
     confidence_text = tk.StringVar(value="Confidence: —")
     guidance_text = tk.StringVar(value="Disposal guidance: —")
 
+    # Image Handling
+    # =================================================
     def reset_results():
         """Clear the previous prediction and guidance."""
         category_text.set("Category: —")
@@ -119,26 +128,26 @@ def create_interface(root, controller = None):
             messagebox.showerror(
                 "Unable to open image",
                 "Please select a valid JPG, PNG, BMP, or WEBP image.",
-                parent = root
+                parent=root
             )
             return
 
         state["image_path"] = image_path
-        image_label.config(image = photo, text = "")
+        image_label.config(image=photo, text="")
         image_label.image = photo
 
         reset_results()
         status_text.set(
             "Image ready. Click Classify to identify the item."
         )
-        classify_button.config(state = tk.NORMAL)
+        classify_button.config(state=tk.NORMAL)
 
     def upload_image():
         """Choose an image from the computer."""
         image_path = filedialog.askopenfilename(
-            parent = root,
-            title = "Select an image",
-            filetypes = [
+            parent=root,
+            title="Select an image",
+            filetypes=[
                 ("Image files", "*.jpg *.jpeg *.png *.bmp *.webp"),
                 ("All files", "*.*")
             ]
@@ -155,7 +164,7 @@ def create_interface(root, controller = None):
             messagebox.showerror(
                 "Camera Error",
                 str(error),
-                parent = root
+                parent=root
             )
             return
 
@@ -165,13 +174,15 @@ def create_interface(root, controller = None):
     def clear_image():
         """Clear the selected image and results."""
         state["image_path"] = None
-        image_label.config(image = "", text = "No image selected")
+        image_label.config(image="", text="No image selected")
         image_label.image = None
 
         reset_results()
         status_text.set("Choose an image to get started.")
-        classify_button.config(state = tk.DISABLED)
+        classify_button.config(state=tk.DISABLED)
 
+    # Model Classification
+    # =================================================
     def prediction_worker(image_path):
         """Load the model and predict without blocking the UI."""
         try:
@@ -181,9 +192,9 @@ def create_interface(root, controller = None):
             if not model_cache:
                 model, classes, device = load_model()
                 model_cache.update(
-                    model = model,
-                    classes = classes,
-                    device = device
+                    model=model,
+                    classes=classes,
+                    device=device
                 )
 
             # Match the orientation shown in the preview.
@@ -211,7 +222,7 @@ def create_interface(root, controller = None):
             return
 
         for button in button_frame.winfo_children():
-            button.config(state = tk.NORMAL)
+            button.config(state=tk.NORMAL)
 
         if result[0] == "success":
             category = result[1]
@@ -229,7 +240,7 @@ def create_interface(root, controller = None):
             messagebox.showerror(
                 "Classification Error",
                 result[1],
-                parent = root
+                parent=root
             )
 
     def classify_selected_image():
@@ -240,7 +251,7 @@ def create_interface(root, controller = None):
             messagebox.showinfo(
                 "Select an image",
                 "Upload an image or take a picture first.",
-                parent = root
+                parent=root
             )
             return
 
@@ -251,103 +262,111 @@ def create_interface(root, controller = None):
 
         # Prevent image changes while classification is running.
         for button in button_frame.winfo_children():
-            button.config(state = tk.DISABLED)
+            button.config(state=tk.DISABLED)
 
         threading.Thread(
-            target = prediction_worker,
-            args = (image_path,),
-            daemon = True
+            target=prediction_worker,
+            args=(image_path,),
+            daemon=True
         ).start()
 
         root.after(100, check_prediction)
 
-    # Image controls
-    button_frame = tk.Frame(root)
-    button_frame.pack(pady = 10)
+    # Action Buttons
+    # =================================================
+    button_frame = tk.Frame(
+        root,
+        bg=styles.BACKGROUND
+    )
+    button_frame.pack(pady=10)
 
     tk.Button(
         button_frame,
-        text = "Upload Image",
-        command = upload_image,
-        font = ("Arial", 11),
-        padx = 12,
-        pady = 6
+        text="Upload Image",
+        command=upload_image,
+        **styles.BUTTON_STYLE
     ).pack(side=tk.LEFT, padx=5)
 
     tk.Button(
         button_frame,
-        text = "Take Picture",
+        text="Take Picture",
         command=take_picture,
-        font = ("Arial", 11),
-        padx = 12,
-        pady = 6
-    ).pack(side = tk.LEFT, padx = 5)
+        **styles.BUTTON_STYLE
+    ).pack(side=tk.LEFT, padx=5)
 
     tk.Button(
         button_frame,
-        text = "Clear",
-        command = clear_image,
-        font = ("Arial", 11),
-        padx = 12,
-        pady = 6
-    ).pack(side = tk.LEFT, padx = 5)
+        text="Clear",
+        command=clear_image,
+        **styles.BUTTON_STYLE
+    ).pack(side=tk.LEFT, padx=5)
 
     classify_button = tk.Button(
         button_frame,
-        text = "Classify",
-        command = classify_selected_image,
-        state = tk.DISABLED,
-        font = ("Arial", 11, "bold"),
-        bg = "#228B22",
-        fg = "white",
-        padx = 12,
-        pady = 6
+        text="Classify",
+        command=classify_selected_image,
+        state=tk.DISABLED,
+        **styles.CLASSIFY_BUTTON_STYLE
     )
     classify_button.pack(side=tk.LEFT, padx=5)
 
-    # Results area
-    results_frame = tk.LabelFrame(
+    # Classification Results Panel
+    # =================================================
+    results_frame = tk.Frame(
         root,
-        text = "Classification Results",
-        font = ("Arial", 12, "bold"),
-        padx = 15,
-        pady = 8
+        **styles.RESULTS_FRAME_STYLE
     )
-    results_frame.pack(fill = tk.X, padx = 40, pady = 5)
+    results_frame.pack(fill=tk.X, padx=40, pady=5)
+
+    # Classification results heading
+    tk.Label(
+        results_frame,
+        text="Classification Results",
+        **styles.RESULTS_HEADING_STYLE
+    ).pack(anchor="w", pady=(0, 10))
+
+    # Horizontal divider
+    tk.Frame(
+        results_frame,
+        bg=styles.BORDER_COLOR,
+        height=1
+    ).pack(fill=tk.X, pady=(0, 10))
 
     tk.Label(
         results_frame,
-        textvariable = category_text,
-        font = ("Arial", 12)
-    ).pack(anchor = "w")
+        textvariable=category_text,
+        **styles.RESULT_LABEL_STYLE
+    ).pack(anchor="w")
 
     tk.Label(
         results_frame,
-        textvariable = confidence_text,
-        font = ("Arial", 12)
-    ).pack(anchor = "w", pady = (5, 0))
+        textvariable=confidence_text,
+        **styles.RESULT_LABEL_STYLE
+    ).pack(anchor="w", pady=(5, 0))
 
     guidance_label = tk.Label(
         results_frame,
-        textvariable = guidance_text,
-        font = ("Arial", 11),
-        justify = tk.LEFT,
-        anchor = "w",
-        wraplength = 700
+        textvariable=guidance_text,
+        justify=tk.LEFT,
+        anchor="w",
+        wraplength=700,
+        **styles.GUIDANCE_STYLE
     )
     guidance_label.pack(fill=tk.X, pady=(10, 0))
 
     def resize_guidance(event):
         """Wrap the guidance to fit the results area."""
         guidance_label.config(
-            wraplength = max(200, event.width - 40)
+            wraplength=max(200, event.width - 40)
         )
 
     results_frame.bind("<Configure>", resize_guidance)
 
+    # Status Messages
+    # =================================================
     tk.Label(
         root,
-        textvariable = status_text,
-        font = ("Arial", 10),
-        wraplength = 600
-    ).pack(pady = 8)
+        textvariable=status_text,
+        wraplength=600,
+        **styles.STATUS_STYLE
+    ).pack(pady=8)
