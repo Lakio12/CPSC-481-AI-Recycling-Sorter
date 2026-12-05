@@ -3,7 +3,7 @@
 
 WINDOW_SIZE = "900x550"
 MIN_WINDOW_WIDTH = 700
-MIN_WINDOW_HEIGHT = 630
+MIN_WINDOW_HEIGHT = 650
 
 # Colors
 # =================================================
