@@ -12,6 +12,7 @@ pillow>=10.0
 # Training progress bars and result plots (Reports/)
 tqdm>=4.65
 matplotlib>=3.7
+seaborn
 
 # Tests
 pytest>=7.0
