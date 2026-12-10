@@ -44,7 +44,7 @@ from dataset import get_dataloaders
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-MODEL_PATH = Path(__file__).resolve().parent.parent / "path" / "efficientnet_b0_trashnet.pth"
+MODEL_PATH = Path(__file__).resolve().parent.parent / "Models" / "efficientnet_b0_trashnet.pth"
 REPORT_DIR = Path(__file__).resolve().parent.parent / "Reports"
 
 # Functions
